@@ -82,3 +82,8 @@ h2 {
 p {
   margin: 0;
 }
+
+/* Hide logged-in view until Firebase says user is logged in */
+#logged-in-view {
+  display: none;
+}
