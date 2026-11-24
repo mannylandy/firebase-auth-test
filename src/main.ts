@@ -9,7 +9,7 @@ import {
   signOut,
   onAuthStateChanged,
 } from "firebase/auth"
-import { getFirestore, collection, addDoc, getDocs } from 'firebase/firestore/lite'
+import { getFirestore, collection, doc, setDoc, getDocs } from 'firebase/firestore/lite'
 
 /* === FIREBASE-OPPSETT === */
 // Keys come from .env (never put them directly in code)
@@ -39,11 +39,15 @@ const signOutBtn = document.querySelector<HTMLButtonElement>("#sign-out-btn")
 const errorMessage = document.querySelector<HTMLParagraphElement>("#error-message")
 const userEmail = document.querySelector<HTMLParagraphElement>("#user-email")
 const userList = document.querySelector<HTMLUListElement>("#user-list")
+const firstNameInput = document.querySelector<HTMLInputElement>("#first-name-input")
+const lastNameInput = document.querySelector<HTMLInputElement>("#last-name-input")
+const saveNameBtn = document.querySelector<HTMLButtonElement>("#save-name-btn")
 
 /* == UI - HENDELSESLYTTERE == */
 signInBtn?.addEventListener("click", authSignInWithEmail)
 registerBtn?.addEventListener("click", authRegisterWithEmail)
 signOutBtn?.addEventListener("click", authSignOut)
+saveNameBtn?.addEventListener("click", saveName)
 
 
 
@@ -99,15 +103,16 @@ function showError(error: unknown) {
 
 
 /* == DATABASE-FUNKSJONER == */
-// Reads all documents in "users" and shows each email in the list
+// Reads all documents in "users" and shows name + email in the list
 async function showUsers() {
   if (!userList) return
   try {
     const snapshot = await getDocs(collection(db, "users"))
     userList.replaceChildren()
-    snapshot.forEach((doc) => {
+    snapshot.forEach((userDoc) => {
+      const data = userDoc.data()
       const li = document.createElement("li")
-      li.textContent = doc.data().email ?? "(ingen e-post)"
+      li.textContent = `${data.firstName ?? ""} ${data.lastName ?? ""} (${data.email ?? "ingen e-post"})`
       userList.append(li)
     })
   } catch (error) {
@@ -115,10 +120,24 @@ async function showUsers() {
   }
 }
 
-// Saves a new document in the "users" collection in Firestore
+// One document per user, named after the user's uid from Auth
 async function saveUserToDatabase(uid: string, email: string | null) {
-  await addDoc(collection(db, "users"), {
-    uid: uid,
-    email: email,
-  })
+  await setDoc(doc(db, "users", uid), { email: email })
+}
+
+// Adds first and last name to the logged-in user's document
+async function saveName() {
+  const user = auth.currentUser
+  if (!user) return
+  try {
+    // merge: true keeps the fields that are already there (like email)
+    await setDoc(doc(db, "users", user.uid), {
+      email: user.email,
+      firstName: firstNameInput!.value,
+      lastName: lastNameInput!.value,
+    }, { merge: true })
+    showUsers()
+  } catch (error) {
+    showError(error)
+  }
 }

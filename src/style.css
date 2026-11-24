@@ -86,4 +86,7 @@ p {
 /* Hide logged-in view until Firebase says user is logged in */
 #logged-in-view {
   display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }

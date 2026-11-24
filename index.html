@@ -19,8 +19,6 @@
 
         <button id="sign-in-btn">Logg inn</button> <button id="register-btn">Registrer deg</button>
 
-        <p id="error-message"></p>
-
       </div>
 
 
@@ -29,11 +27,19 @@
     <section id="logged-in-view">
       <h1>Du er logget inn!</h1>
       <p id="user-email"></p>
+
+      <label for="first-name-input">Fornavn:</label>
+      <input type="text" id="first-name-input">
+      <label for="last-name-input">Etternavn:</label>
+      <input type="text" id="last-name-input">
+      <button id="save-name-btn">Lagre navn</button>
+
       <ul id="user-list"></ul>
       <button id="sign-out-btn">Logg ut</button>
 
 
     </section>
+    <p id="error-message"></p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
