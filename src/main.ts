@@ -52,11 +52,10 @@ signOutBtn?.addEventListener("click", authSignOut)
 onAuthStateChanged(auth, (user) => {
   if (user) {
     if (userEmail) userEmail.textContent = `Innlogget som ${user.email}`
-    showLoggedInView()
     showUsers()
-  } else {
-    showLoggedOutView()
   }
+  loggedInView!.style.display = user ? "flex" : "none"
+  loggedOutView!.style.display = user ? "none" : "flex"
 })
 
 
@@ -66,8 +65,7 @@ onAuthStateChanged(auth, (user) => {
 /* == AUTENTISERINGSFUNKSJONER == */
 async function authSignInWithEmail() {
   try {
-    await signInWithEmailAndPassword(auth, getEmail(), getPassword())
-    clearAuthFields()
+    await signInWithEmailAndPassword(auth, emailInput!.value, passwordInput!.value)
   } catch (error) {
     showError(error)
   }
@@ -75,9 +73,8 @@ async function authSignInWithEmail() {
 
 async function authRegisterWithEmail() {
   try {
-    const result = await createUserWithEmailAndPassword(auth, getEmail(), getPassword())
+    const result = await createUserWithEmailAndPassword(auth, emailInput!.value, passwordInput!.value)
     await saveUserToDatabase(result.user.uid, result.user.email)
-    clearAuthFields()
   } catch (error) {
     showError(error)
   }
@@ -93,20 +90,6 @@ async function authSignOut() {
 
 
 /* == HJELPEFUNKSJONER == */
-function getEmail(): string {
-  return emailInput?.value ?? ""
-}
-
-function getPassword(): string {
-  return passwordInput?.value ?? ""
-}
-
-function clearAuthFields() {
-  if (emailInput) emailInput.value = ""
-  if (passwordInput) passwordInput.value = ""
-  if (errorMessage) errorMessage.textContent = ""
-}
-
 function showError(error: unknown) {
   console.error(error)
   if (errorMessage) {
@@ -114,26 +97,6 @@ function showError(error: unknown) {
   }
 }
 
-
-/* == UI-FUNKSJONER == */
-function showLoggedOutView(){
-  if(loggedOutView) {
-    loggedOutView.style.display = "flex"
-  }
-  if(loggedInView) {
-    loggedInView.style.display = "none"
-  }
-}
-
-
-function showLoggedInView(){
-  if(loggedOutView) {
-    loggedOutView.style.display = "none"
-  }
-  if(loggedInView) {
-    loggedInView.style.display = "flex"
-  }
-}
 
 /* == DATABASE-FUNKSJONER == */
 // Reads all documents in "users" and shows each email in the list
@@ -157,6 +120,5 @@ async function saveUserToDatabase(uid: string, email: string | null) {
   await addDoc(collection(db, "users"), {
     uid: uid,
     email: email,
-    createdAt: new Date(),
   })
 }
