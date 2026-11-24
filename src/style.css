@@ -39,8 +39,3 @@ p {
   align-items: flex-start;
   gap: 4px;
 }
-
-/* main.ts hides this; if you see it, the page is not running through Vite */
-#wrong-server {
-  display: none;
-}

@@ -6,9 +6,6 @@
     <title>Firebase authentication</title>
   </head>
   <body>
-    <p id="wrong-server" style="background:#c00;color:#fff;padding:12px">
-      Feil måte å åpne siden på! Kjør <b>npm run dev</b> i terminalen og åpne <b>http://localhost:5173</b>.
-    </p>
     <section id="logged-out-view">
       <div class="login-form">
         <label for="first-name-input">Fornavn (ved registrering):</label><br>
@@ -36,14 +33,10 @@
 
     <section id="logged-in-view">
       <h1>Du er logget inn!</h1>
-      <p id="user-email"></p>
-
-      <ul id="user-list"></ul>
       <button id="sign-out-btn">Logg ut</button>
 
 
     </section>
-    <p id="error-message"></p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
