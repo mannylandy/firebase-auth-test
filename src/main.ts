@@ -9,6 +9,7 @@ import {
   signOut,
   onAuthStateChanged,
 } from "firebase/auth"
+import { getFirestore, collection, addDoc } from 'firebase/firestore/lite'
 
 /* === FIREBASE-OPPSETT === */
 // Keys come from .env (never put them directly in code)
@@ -23,6 +24,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
+const db = getFirestore(app);
 
 /* === UI === */
 /* == UI - DOM-ELEMENTER == */
@@ -71,7 +73,8 @@ async function authSignInWithEmail() {
 
 async function authRegisterWithEmail() {
   try {
-    await createUserWithEmailAndPassword(auth, getEmail(), getPassword())
+    const result = await createUserWithEmailAndPassword(auth, getEmail(), getPassword())
+    await saveUserToDatabase(result.user.uid, result.user.email)
     clearAuthFields()
   } catch (error) {
     showError(error)
@@ -128,4 +131,14 @@ function showLoggedInView(){
   if(loggedInView) {
     loggedInView.style.display = "flex"
   }
+}
+
+/* == DATABASE-FUNKSJONER == */
+// Saves a new document in the "users" collection in Firestore
+async function saveUserToDatabase(uid: string, email: string | null) {
+  await addDoc(collection(db, "users"), {
+    uid: uid,
+    email: email,
+    createdAt: new Date(),
+  })
 }
