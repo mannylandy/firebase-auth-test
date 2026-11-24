@@ -41,14 +41,11 @@ const userEmail = document.querySelector<HTMLParagraphElement>("#user-email")
 const userList = document.querySelector<HTMLUListElement>("#user-list")
 const firstNameInput = document.querySelector<HTMLInputElement>("#first-name-input")
 const lastNameInput = document.querySelector<HTMLInputElement>("#last-name-input")
-const saveNameBtn = document.querySelector<HTMLButtonElement>("#save-name-btn")
 
 /* == UI - HENDELSESLYTTERE == */
 signInBtn?.addEventListener("click", authSignInWithEmail)
 registerBtn?.addEventListener("click", authRegisterWithEmail)
 signOutBtn?.addEventListener("click", authSignOut)
-saveNameBtn?.addEventListener("click", saveName)
-
 
 
 /* === HOVEDPROGRAM / KJØREKODE === */
@@ -122,22 +119,10 @@ async function showUsers() {
 
 // One document per user, named after the user's uid from Auth
 async function saveUserToDatabase(uid: string, email: string | null) {
-  await setDoc(doc(db, "users", uid), { email: email })
-}
-
-// Adds first and last name to the logged-in user's document
-async function saveName() {
-  const user = auth.currentUser
-  if (!user) return
-  try {
-    // merge: true keeps the fields that are already there (like email)
-    await setDoc(doc(db, "users", user.uid), {
-      email: user.email,
-      firstName: firstNameInput!.value,
-      lastName: lastNameInput!.value,
-    }, { merge: true })
-    showUsers()
-  } catch (error) {
-    showError(error)
-  }
+  await setDoc(doc(db, "users", uid), {
+    email: email,
+    firstName: firstNameInput!.value,
+    lastName: lastNameInput!.value,
+  })
+  showUsers()
 }
