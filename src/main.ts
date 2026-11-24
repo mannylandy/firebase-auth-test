@@ -9,7 +9,7 @@ import {
   signOut,
   onAuthStateChanged,
 } from "firebase/auth"
-import { getFirestore, collection, addDoc } from 'firebase/firestore/lite'
+import { getFirestore, collection, addDoc, getDocs } from 'firebase/firestore/lite'
 
 /* === FIREBASE-OPPSETT === */
 // Keys come from .env (never put them directly in code)
@@ -38,6 +38,7 @@ const registerBtn = document.querySelector<HTMLButtonElement>("#register-btn")
 const signOutBtn = document.querySelector<HTMLButtonElement>("#sign-out-btn")
 const errorMessage = document.querySelector<HTMLParagraphElement>("#error-message")
 const userEmail = document.querySelector<HTMLParagraphElement>("#user-email")
+const userList = document.querySelector<HTMLUListElement>("#user-list")
 
 /* == UI - HENDELSESLYTTERE == */
 signInBtn?.addEventListener("click", authSignInWithEmail)
@@ -52,6 +53,7 @@ onAuthStateChanged(auth, (user) => {
   if (user) {
     if (userEmail) userEmail.textContent = `Innlogget som ${user.email}`
     showLoggedInView()
+    showUsers()
   } else {
     showLoggedOutView()
   }
@@ -134,6 +136,22 @@ function showLoggedInView(){
 }
 
 /* == DATABASE-FUNKSJONER == */
+// Reads all documents in "users" and shows each email in the list
+async function showUsers() {
+  if (!userList) return
+  try {
+    const snapshot = await getDocs(collection(db, "users"))
+    userList.replaceChildren()
+    snapshot.forEach((doc) => {
+      const li = document.createElement("li")
+      li.textContent = doc.data().email ?? "(ingen e-post)"
+      userList.append(li)
+    })
+  } catch (error) {
+    showError(error)
+  }
+}
+
 // Saves a new document in the "users" collection in Firestore
 async function saveUserToDatabase(uid: string, email: string | null) {
   await addDoc(collection(db, "users"), {
