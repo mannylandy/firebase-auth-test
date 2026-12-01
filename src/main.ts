@@ -1,83 +1,211 @@
 /* === IMPORT === */
+import "./style.css"
+import { onAuthStateChanged, type User } from "firebase/auth"
+import { auth } from "./firebase.ts"
+import { registerUser, signIn, signOutUser, getMyProfile, savePhone } from "./auth.ts"
+import { setCurrentUser } from "./session.ts"
+import { authErrorMessage, isValidPhone, shortName } from "./validation.ts"
+import { el, errorCode, runOnce } from "./ui.ts"
 
-import './style.css'
-import { initializeApp } from "firebase/app"
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-} from "firebase/auth"
-import { getFirestore, doc, setDoc } from 'firebase/firestore/lite'
+/* === UI - DOM-ELEMENTER === */
+const loggedOutView = el("logged-out-view")
+const phoneView = el("phone-view")
+const mainNav = el("main-nav")
+const heroAddTripBtn = el<HTMLButtonElement>("hero-add-trip-btn")
 
-/* === FIREBASE-OPPSETT === */
-// Keys come from .env (never put them directly in code)
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+const authForm = el<HTMLFormElement>("auth-form")
+const tabSignIn = el<HTMLButtonElement>("tab-sign-in")
+const tabRegister = el<HTMLButtonElement>("tab-register")
+const registerFields = el("register-fields")
+const authSubmitBtn = el<HTMLButtonElement>("auth-submit-btn")
+const authError = el("auth-error")
+const firstNameInput = el<HTMLInputElement>("first-name-input")
+const lastNameInput = el<HTMLInputElement>("last-name-input")
+const phoneInput = el<HTMLInputElement>("phone-input")
+const emailInput = el<HTMLInputElement>("email-input")
+const passwordInput = el<HTMLInputElement>("password-input")
+
+const phoneForm = el<HTMLFormElement>("phone-form")
+const missingPhoneInput = el<HTMLInputElement>("missing-phone-input")
+const phoneError = el("phone-error")
+
+const views = {
+  trips: el("trips-view"),
+  "my-dogs": el("my-dogs-view"),
+  "all-dogs": el("all-dogs-view"),
 }
+export type ViewName = keyof typeof views
 
-const app = initializeApp(firebaseConfig)
-const auth = getAuth(app)
-const db = getFirestore(app);
-
-/* === UI === */
-/* == UI - DOM-ELEMENTER == */
-const loggedOutView = document.querySelector<HTMLDivElement>("#logged-out-view")
-const loggedInView = document.querySelector<HTMLDivElement>("#logged-in-view")
-
-const emailInput = document.querySelector<HTMLInputElement>("#email-input")
-const passwordInput = document.querySelector<HTMLInputElement>("#password-input")
-const signInBtn = document.querySelector<HTMLButtonElement>("#sign-in-btn")
-const registerBtn = document.querySelector<HTMLButtonElement>("#register-btn")
-const signOutBtn = document.querySelector<HTMLButtonElement>("#sign-out-btn")
-const firstNameInput = document.querySelector<HTMLInputElement>("#first-name-input")
-const lastNameInput = document.querySelector<HTMLInputElement>("#last-name-input")
-
-/* == UI - HENDELSESLYTTERE == */
-signInBtn?.addEventListener("click", authSignInWithEmail)
-registerBtn?.addEventListener("click", authRegisterWithEmail)
-signOutBtn?.addEventListener("click", authSignOut)
-
-
-/* === HOVEDPROGRAM / KJØREKODE === */
-// Firebase calls this every time a user logs in or out
-onAuthStateChanged(auth, (user) => {
-  loggedInView!.style.display = user ? "flex" : "none"
-  loggedOutView!.style.display = user ? "none" : "flex"
-})
-
-
-
-/* === FUNKSJONER === */
-
-/* == AUTENTISERINGSFUNKSJONER == */
-// Errors (wrong password etc.) show up in the browser console
-async function authSignInWithEmail() {
-  await signInWithEmailAndPassword(auth, emailInput!.value, passwordInput!.value)
-}
-
-async function authRegisterWithEmail() {
-  const result = await createUserWithEmailAndPassword(auth, emailInput!.value, passwordInput!.value)
-  await saveUserToDatabase(result.user.uid, result.user.email)
-}
-
-async function authSignOut() {
-  await signOut(auth)
-}
-
-
-/* == DATABASE-FUNKSJONER == */
-// One document per user, named after the user's uid from Auth
-async function saveUserToDatabase(uid: string, email: string | null) {
-  await setDoc(doc(db, "users", uid), {
-    email: email,
-    firstName: firstNameInput!.value,
-    lastName: lastNameInput!.value,
+/* === VISNINGER === */
+// Shows one view and marks the matching menu button
+export function showView(name: ViewName): void {
+  loggedOutView.style.display = "none"
+  phoneView.style.display = "none"
+  mainNav.style.display = "flex"
+  heroAddTripBtn.style.display = "inline-block"
+  for (const [key, section] of Object.entries(views)) {
+    section.style.display = key === name ? "block" : "none"
+  }
+  document.querySelectorAll<HTMLElement>(".nav-btn[data-view]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === name)
   })
 }
+
+function showLoggedOut(): void {
+  for (const section of Object.values(views)) section.style.display = "none"
+  phoneView.style.display = "none"
+  mainNav.style.display = "none"
+  heroAddTripBtn.style.display = "none"
+  loggedOutView.style.display = "block"
+}
+
+function showPhoneView(): void {
+  for (const section of Object.values(views)) section.style.display = "none"
+  loggedOutView.style.display = "none"
+  mainNav.style.display = "flex"
+  heroAddTripBtn.style.display = "none"
+  phoneView.style.display = "block"
+}
+
+// Removes everything from the last user, so nothing is left after logging out
+function clearEverything(): void {
+  authForm.reset()
+  phoneForm.reset()
+  authError.textContent = ""
+  phoneError.textContent = ""
+  for (const id of ["timeline", "dogs-preview", "my-dogs-list", "all-dogs-list", "plan-form-container", "dog-form-container"]) {
+    el(id).replaceChildren()
+  }
+}
+
+/* === LOGG INN / REGISTRER === */
+let mode: "sign-in" | "register" = "sign-in"
+
+function setMode(newMode: "sign-in" | "register"): void {
+  mode = newMode
+  tabSignIn.classList.toggle("active", mode === "sign-in")
+  tabRegister.classList.toggle("active", mode === "register")
+  registerFields.style.display = mode === "register" ? "block" : "none"
+  authSubmitBtn.textContent = mode === "register" ? "Registrer deg" : "Logg inn"
+  passwordInput.autocomplete = mode === "register" ? "new-password" : "current-password"
+  authError.textContent = ""
+}
+
+// While registering, the profile is saved after the login is created.
+// We wait for that before showing the page.
+let registering = false
+
+async function submitAuthForm(): Promise<void> {
+  authError.textContent = ""
+  const email = emailInput.value.trim()
+  const password = passwordInput.value
+
+  if (mode === "register") {
+    if (!firstNameInput.value.trim() || !lastNameInput.value.trim()) {
+      authError.textContent = "Skriv inn fornavn og etternavn"
+      return
+    }
+    if (!isValidPhone(phoneInput.value)) {
+      authError.textContent = "Telefonnummeret må ha 8 siffer"
+      return
+    }
+  }
+  if (!email || !password) {
+    authError.textContent = "Skriv inn e-post og passord"
+    return
+  }
+
+  try {
+    if (mode === "register") {
+      registering = true
+      await registerUser({
+        firstName: firstNameInput.value,
+        lastName: lastNameInput.value,
+        phone: phoneInput.value,
+        email,
+        password,
+      })
+    } else {
+      await signIn(email, password)
+    }
+  } catch (err) {
+    authError.textContent = authErrorMessage(errorCode(err))
+  } finally {
+    if (registering) {
+      registering = false
+      if (auth.currentUser) await handleSignedIn(auth.currentUser)
+    }
+  }
+}
+
+async function submitPhoneForm(): Promise<void> {
+  phoneError.textContent = ""
+  const user = auth.currentUser
+  if (!user) return
+  if (!isValidPhone(missingPhoneInput.value)) {
+    phoneError.textContent = "Telefonnummeret må ha 8 siffer"
+    return
+  }
+  try {
+    await savePhone(user.uid, missingPhoneInput.value)
+    await handleSignedIn(user)
+  } catch {
+    phoneError.textContent = "Noe gikk galt. Prøv igjen."
+  }
+}
+
+/* === UI - HENDELSESLYTTERE === */
+tabSignIn.addEventListener("click", () => setMode("sign-in"))
+tabRegister.addEventListener("click", () => setMode("register"))
+authForm.addEventListener("submit", (event) => {
+  event.preventDefault()
+  runOnce(authSubmitBtn, submitAuthForm)
+})
+phoneForm.addEventListener("submit", (event) => {
+  event.preventDefault()
+  runOnce(phoneForm, submitPhoneForm)
+})
+el("sign-out-btn").addEventListener("click", () => signOutUser())
+
+// Menu buttons and links with data-view="..." switch view
+document.querySelectorAll<HTMLElement>("[data-view]").forEach((node) => {
+  node.addEventListener("click", (event) => {
+    event.preventDefault()
+    if (!auth.currentUser || phoneView.style.display === "block") return
+    showView(node.dataset.view as ViewName)
+  })
+})
+
+// Use logo.png if Manny adds one to public/images
+const logoImg = new Image()
+logoImg.onload = () => {
+  logoImg.alt = ""
+  el("logo-mark").replaceChildren(logoImg)
+}
+logoImg.src = "/images/logo.png"
+
+/* === HOVEDPROGRAM / KJØREKODE === */
+async function handleSignedIn(user: User): Promise<void> {
+  const profile = await getMyProfile(user.uid)
+  const name = shortName(profile?.firstName ?? "", profile?.lastName ?? "") || (user.email ?? "")
+  const phone = profile?.phone ?? null
+  setCurrentUser({ uid: user.uid, name, phone })
+  if (!phone) {
+    showPhoneView()
+  } else {
+    showView("trips")
+  }
+}
+
+// Firebase calls this every time a user logs in or out
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    setCurrentUser(null)
+    clearEverything()
+    setMode("sign-in")
+    showLoggedOut()
+    return
+  }
+  if (registering) return // submitAuthForm handles it when the profile is saved
+  handleSignedIn(user)
+})

@@ -1,42 +1,108 @@
 <!doctype html>
-<html lang="en">
+<html lang="nb">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Firebase authentication</title>
+    <title>Trondheim Hundeklubb</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Poppins:wght@600&display=swap" rel="stylesheet">
   </head>
   <body>
-    <section id="logged-out-view">
-      <div class="login-form">
-        <label for="first-name-input">Fornavn (ved registrering):</label><br>
-        <input type="text" id="first-name-input">
-        <br>
+    <!-- === TOPPLINJE === -->
+    <header id="site-header">
+      <a class="logo" href="#" data-view="trips">
+        <span id="logo-mark" class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><ellipse cx="6" cy="9" rx="2.2" ry="3"/><ellipse cx="10" cy="5.5" rx="2.2" ry="3"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="3"/><ellipse cx="18.5" cy="9" rx="2.2" ry="3"/><path d="M12 11c-3 0-6 4.5-6 7 0 2 1.6 3 3.2 3 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.6 0 3.2-1 3.2-3 0-2.5-3-7-6-7z"/></svg>
+        </span>
+        <span class="logo-text">Trondheim<br>Hundeklubb</span>
+      </a>
+      <nav id="main-nav">
+        <button class="nav-btn" data-view="trips">Turer</button>
+        <button class="nav-btn" data-view="my-dogs">Mine hunder</button>
+        <button id="sign-out-btn" class="nav-btn">Logg ut</button>
+      </nav>
+    </header>
 
-        <label for="last-name-input">Etternavn (ved registrering):</label><br>
-        <input type="text" id="last-name-input">
-        <br>
-
-        <label for="email-input">E-post:</label><br>
-        <input type="email" id="email-input" name="email-input">
-        <br>
-
-        <label for="password-input">Passord:</label><br>
-        <input type="password" name="password-input" id="password-input">
-        <br>
-
-        <button id="sign-in-btn">Logg inn</button> <button id="register-btn">Registrer deg</button>
-
+    <!-- === TOPPBILDE === -->
+    <section id="hero">
+      <div class="hero-text">
+        <h1>Finn en turvenn i Trondheim</h1>
+        <p id="hero-subtitle">Se hvem som går tur med hunden samtidig som deg.</p>
+        <button id="hero-add-trip-btn" class="btn btn-primary">Legg inn en tur</button>
       </div>
-
-
     </section>
 
-    <section id="logged-in-view">
-      <h1>Du er logget inn!</h1>
-      <button id="sign-out-btn">Logg ut</button>
+    <main>
+      <!-- === UTLOGGET: LOGG INN / REGISTRER === -->
+      <section id="logged-out-view" class="card auth-card">
+        <div class="tabs">
+          <button id="tab-sign-in" class="tab active">Logg inn</button>
+          <button id="tab-register" class="tab">Registrer deg</button>
+        </div>
 
+        <form id="auth-form" novalidate>
+          <div id="register-fields" class="register-only">
+            <label for="first-name-input">Fornavn</label>
+            <input type="text" id="first-name-input" autocomplete="given-name">
 
-    </section>
+            <label for="last-name-input">Etternavn</label>
+            <input type="text" id="last-name-input" autocomplete="family-name">
+
+            <label for="phone-input">Telefon</label>
+            <input type="tel" id="phone-input" autocomplete="tel" placeholder="12345678">
+          </div>
+
+          <label for="email-input">E-post</label>
+          <input type="email" id="email-input" autocomplete="email">
+
+          <label for="password-input">Passord</label>
+          <input type="password" id="password-input" autocomplete="current-password">
+
+          <p id="auth-error" class="form-error" role="alert"></p>
+          <button id="auth-submit-btn" type="submit" class="btn btn-primary">Logg inn</button>
+        </form>
+      </section>
+
+      <!-- === MANGLER TELEFON === -->
+      <section id="phone-view" class="card auth-card">
+        <h2>Legg inn telefonnummeret ditt</h2>
+        <p class="muted">Vi viser det bare til dem du går tur med.</p>
+        <form id="phone-form" novalidate>
+          <label for="missing-phone-input">Telefon</label>
+          <input type="tel" id="missing-phone-input" placeholder="12345678">
+          <p id="phone-error" class="form-error" role="alert"></p>
+          <button type="submit" class="btn btn-primary">Lagre</button>
+        </form>
+      </section>
+
+      <!-- === TURER (HOVEDSIDE) === -->
+      <section id="trips-view" class="view">
+        <div id="plan-form-container"></div>
+        <h2>Kommende turer</h2>
+        <div id="timeline"></div>
+
+        <div class="section-head">
+          <h2>Klubbens hunder</h2>
+          <a href="#" id="see-all-dogs-link" data-view="all-dogs">Se alle →</a>
+        </div>
+        <div id="dogs-preview" class="dog-grid"></div>
+      </section>
+
+      <!-- === MINE HUNDER === -->
+      <section id="my-dogs-view" class="view">
+        <h2>Mine hunder</h2>
+        <div id="dog-form-container"></div>
+        <div id="my-dogs-list" class="dog-grid"></div>
+      </section>
+
+      <!-- === ALLE HUNDER === -->
+      <section id="all-dogs-view" class="view">
+        <h2>Alle hundene i klubben</h2>
+        <div id="all-dogs-list" class="dog-grid"></div>
+      </section>
+    </main>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
