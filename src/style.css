@@ -183,6 +183,47 @@ input:focus, select:focus, textarea:focus {
   text-align: center;
 }
 
+/* === HUNDER === */
+.dog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.dog-grid > .empty { grid-column: 1 / -1; }
+
+.dog-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.dog-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.dog-photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  background: var(--cream);
+}
+.dog-body { padding: 12px 16px 16px; }
+.dog-body h3 { margin-bottom: 4px; }
+.dog-body p { margin: 0; font-size: 14px; }
+.dog-owner { margin-top: 2px; }
+.dog-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+.dog-form { max-width: 480px; margin-bottom: 8px; }
+.radio-group { display: flex; gap: 20px; }
+.radio { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+.radio input { width: auto; }
+.dog-form-preview .dog-photo { max-width: 200px; border-radius: 10px; margin: 8px 0; }
+.dog-form-buttons { display: flex; gap: 8px; }
+
 /* === VISNINGER === */
 /* JavaScript shows one view at a time. Everything starts hidden. */
 #logged-out-view, #phone-view, .view, #main-nav, #hero-add-trip-btn { display: none; }

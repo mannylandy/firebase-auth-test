@@ -3,9 +3,11 @@ import "./style.css"
 import { onAuthStateChanged, type User } from "firebase/auth"
 import { auth } from "./firebase.ts"
 import { registerUser, signIn, signOutUser, getMyProfile, savePhone } from "./auth.ts"
-import { setCurrentUser } from "./session.ts"
+import { getCurrentUser, setCurrentUser } from "./session.ts"
 import { authErrorMessage, isValidPhone, shortName } from "./validation.ts"
-import { el, errorCode, runOnce } from "./ui.ts"
+import { el, errorCode, make, runOnce } from "./ui.ts"
+import { deleteDog, listDogs, listMyDogs, renderDogCard, renderDogForm } from "./dogs.ts"
+import type { Dog } from "./types.ts"
 
 /* === UI - DOM-ELEMENTER === */
 const loggedOutView = el("logged-out-view")
@@ -49,6 +51,73 @@ export function showView(name: ViewName): void {
   document.querySelectorAll<HTMLElement>(".nav-btn[data-view]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === name)
   })
+  loadView(name)
+}
+
+/* === HUNDER PÅ SIDEN === */
+const dogFormContainer = el("dog-form-container")
+const myDogsList = el("my-dogs-list")
+const allDogsList = el("all-dogs-list")
+const dogsPreview = el("dogs-preview")
+
+function loadView(name: ViewName): void {
+  if (name === "trips") loadDogList(dogsPreview, () => listDogs(8), "Ingen hunder i klubben ennå.")
+  if (name === "all-dogs") loadDogList(allDogsList, () => listDogs(), "Ingen hunder i klubben ennå.")
+  if (name === "my-dogs") {
+    renderDogForm(dogFormContainer, null, loadMyDogs)
+    loadMyDogs()
+  }
+}
+
+function loadMyDogs(): void {
+  const user = getCurrentUser()
+  if (!user) return
+  loadDogList(myDogsList, () => listMyDogs(user.uid), "Du har ingen hunder ennå. Legg til den første!")
+}
+
+// Fills a list with dog cards, or a friendly text when it is empty
+async function loadDogList(list: HTMLElement, fetchDogs: () => Promise<Dog[]>, emptyText: string): Promise<void> {
+  const uid = getCurrentUser()?.uid
+  let dogs: Dog[]
+  try {
+    dogs = await fetchDogs()
+  } catch {
+    list.replaceChildren(make("p", "empty", "Klarte ikke å hente hundene. Prøv igjen senere."))
+    return
+  }
+  if (getCurrentUser()?.uid !== uid) return // logged out while loading
+
+  if (dogs.length === 0) {
+    const empty = make("div", "empty")
+    empty.append(make("p", "", emptyText))
+    if (list !== myDogsList) {
+      const addBtn = make("button", "btn btn-primary", "Legg til hund")
+      addBtn.type = "button"
+      addBtn.addEventListener("click", () => showView("my-dogs"))
+      empty.append(addBtn)
+    }
+    list.replaceChildren(empty)
+    return
+  }
+  list.replaceChildren(...dogs.map((dog) => renderDogCard(dog, dog.ownerUid === uid, editDog, removeDog)))
+}
+
+function editDog(dog: Dog): void {
+  showView("my-dogs")
+  renderDogForm(dogFormContainer, dog, loadMyDogs)
+  dogFormContainer.scrollIntoView({ behavior: "smooth" })
+}
+
+async function removeDog(dog: Dog): Promise<void> {
+  if (!confirm(`Slette ${dog.name}?`)) return
+  try {
+    await deleteDog(dog.id)
+  } catch {
+    alert("Klarte ikke å slette hunden. Prøv igjen.")
+    return
+  }
+  const visible = (Object.keys(views) as ViewName[]).find((key) => views[key].style.display === "block")
+  if (visible) loadView(visible)
 }
 
 function showLoggedOut(): void {
