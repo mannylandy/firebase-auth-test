@@ -224,6 +224,32 @@ input:focus, select:focus, textarea:focus {
 .dog-form-preview .dog-photo { max-width: 200px; border-radius: 10px; margin: 8px 0; }
 .dog-form-buttons { display: flex; gap: 8px; }
 
+/* Photo picker: buttons, drag and drop, paste */
+.photo-drop {
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  background: var(--cream);
+  transition: border-color 0.15s, background 0.15s;
+}
+.photo-drop.over { border-color: var(--sage); background: #eef3ee; }
+.photo-drop.busy { opacity: 0.6; cursor: progress; }
+.photo-drop-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.photo-drop-buttons label { display: inline-block; margin: 0; }
+.photo-drop-hint { font-size: 13px; margin: 8px 0 0; }
+/* Only show "Ta bilde" on touch screens (phones and tablets) */
+@media (pointer: fine) { .photo-camera-btn { display: none !important; } }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* === VISNINGER === */
 /* JavaScript shows one view at a time. Everything starts hidden. */
 #logged-out-view, #phone-view, .view, #main-nav, #hero-add-trip-btn { display: none; }

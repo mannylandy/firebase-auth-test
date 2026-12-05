@@ -15,7 +15,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore/lite"
 import { db } from "./firebase.ts"
-import { checkImageFile, resizeImage, ALLOWED_IMAGE_TYPES } from "./image.ts"
+import { checkImageFile, resizeImage } from "./image.ts"
 import { getCurrentUser } from "./session.ts"
 import { make, runOnce } from "./ui.ts"
 import { validateDog } from "./validation.ts"
@@ -171,14 +171,9 @@ export function renderDogForm(container: HTMLElement, existing: Dog | null, onSa
     sexRadio("male", "Hannhund", existing?.sex === "male"),
   )
 
-  // Photo: the saved one (if any), or a new file that is shrunk when saving
-  let currentPhoto: string | null = existing?.photo ?? null
-  let newFile: File | null = null
-
-  const fileInput = make("input")
-  fileInput.id = "dog-photo-input"
-  fileInput.type = "file"
-  fileInput.accept = ALLOWED_IMAGE_TYPES.join(",")
+  // Photo: shrunk to a small JPEG as soon as it is picked, so the preview always works
+  let photo: string | null = existing?.photo ?? null
+  let photoWork: Promise<void> = Promise.resolve()
 
   const preview = make("div", "dog-form-preview")
   const removePhotoBtn = make("button", "btn btn-secondary btn-small", "Fjern bilde")
@@ -188,34 +183,96 @@ export function renderDogForm(container: HTMLElement, existing: Dog | null, onSa
 
   function showPreview(): void {
     preview.replaceChildren()
-    const src = newFile ? URL.createObjectURL(newFile) : currentPhoto
-    if (src) {
+    if (photo) {
       const img = make("img", "dog-photo")
-      img.src = src
+      img.src = photo
       img.alt = "Forhåndsvisning"
       preview.append(img)
     }
-    removePhotoBtn.style.display = src ? "inline-block" : "none"
+    removePhotoBtn.style.display = photo ? "inline-block" : "none"
   }
 
-  fileInput.addEventListener("change", () => {
+  // Used by the file buttons, drag and drop, and paste
+  function usePhotoFile(file: File): void {
     error.textContent = ""
-    const file = fileInput.files?.[0]
-    if (!file) return
     const problem = checkImageFile(file)
     if (problem) {
       error.textContent = problem
-      fileInput.value = ""
       return
     }
-    newFile = file
-    showPreview()
+    dropZone.classList.add("busy")
+    photoWork = resizeImage(file)
+      .then((dataUrl) => {
+        photo = dataUrl
+        showPreview()
+      })
+      .catch((err) => {
+        error.textContent = err instanceof Error ? err.message : "Klarte ikke å lese bildet"
+      })
+      .finally(() => dropZone.classList.remove("busy"))
+  }
+
+  // Two hidden file inputs: one opens the camera (phones), one opens files/gallery
+  function photoInput(id: string, camera: boolean): HTMLInputElement {
+    const input = make("input")
+    input.id = id
+    input.type = "file"
+    input.accept = "image/*"
+    input.className = "visually-hidden"
+    if (camera) input.setAttribute("capture", "environment")
+    input.addEventListener("change", () => {
+      const file = input.files?.[0]
+      if (file) usePhotoFile(file)
+      input.value = ""
+    })
+    return input
+  }
+  const cameraInput = photoInput("dog-camera-input", true)
+  const fileInput = photoInput("dog-photo-input", false)
+
+  const cameraBtn = make("label", "btn btn-secondary btn-small photo-camera-btn", "📷 Ta bilde")
+  cameraBtn.htmlFor = cameraInput.id
+  const fileBtn = make("label", "btn btn-secondary btn-small", "🖼️ Velg bilde")
+  fileBtn.htmlFor = fileInput.id
+
+  const dropZone = make("div", "photo-drop")
+  const dropButtons = make("div", "photo-drop-buttons")
+  dropButtons.append(cameraBtn, fileBtn)
+  dropZone.append(
+    dropButtons,
+    make("p", "muted photo-drop-hint", "…eller dra et bilde hit, eller lim inn med ⌘V / Ctrl+V"),
+    cameraInput,
+    fileInput,
+  )
+
+  dropZone.addEventListener("dragover", (event) => {
+    event.preventDefault()
+    dropZone.classList.add("over")
+  })
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("over"))
+  dropZone.addEventListener("drop", (event) => {
+    event.preventDefault()
+    dropZone.classList.remove("over")
+    const file = event.dataTransfer?.files[0]
+    if (file) usePhotoFile(file)
   })
 
+  // Paste works while this form is on screen
+  function onPaste(event: ClipboardEvent): void {
+    if (!form.isConnected) {
+      document.removeEventListener("paste", onPaste)
+      return
+    }
+    if (!form.offsetParent) return // form is hidden
+    const file = [...(event.clipboardData?.files ?? [])].find((f) => !f.type || f.type.startsWith("image/"))
+    if (!file) return
+    event.preventDefault()
+    usePhotoFile(file)
+  }
+  document.addEventListener("paste", onPaste)
+
   removePhotoBtn.addEventListener("click", () => {
-    newFile = null
-    currentPhoto = null
-    fileInput.value = ""
+    photo = null
     showPreview()
   })
 
@@ -247,16 +304,7 @@ export function renderDogForm(container: HTMLElement, existing: Dog | null, onSa
       return
     }
 
-    let photo = currentPhoto
-    if (newFile) {
-      try {
-        photo = await resizeImage(newFile)
-      } catch (err) {
-        // Keep the rest of the form so nothing has to be typed again
-        error.textContent = err instanceof Error ? err.message : "Klarte ikke å lese bildet"
-        return
-      }
-    }
+    await photoWork // wait if a photo is still being shrunk
 
     try {
       if (existing) await updateDog(existing.id, input, photo)
@@ -280,7 +328,8 @@ export function renderDogForm(container: HTMLElement, existing: Dog | null, onSa
     field("Alder (år)", ageInput),
     make("label", "", "Kjønn"),
     sexGroup,
-    field("Bilde (valgfritt)", fileInput),
+    make("label", "", "Bilde (valgfritt)"),
+    dropZone,
     preview,
     removePhotoBtn,
     error,
