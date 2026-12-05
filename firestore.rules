@@ -23,7 +23,8 @@ service cloud.firestore {
           && d.breed is string && d.breed.size() > 0 && d.breed.size() <= 50
           && d.ageYears is int && d.ageYears >= 0 && d.ageYears <= 30
           && d.sex in ['female', 'male']
-          && (d.photo == null || (d.photo is string && d.photo.size() < 400000));
+          && (d.photo == null || (d.photo is string && d.photo.size() < 400000
+              && d.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
       }
       allow read: if signedIn();
       allow create: if isMe(request.resource.data.ownerUid) && validDog();

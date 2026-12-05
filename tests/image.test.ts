@@ -10,3 +10,9 @@ test("rejects non-image file types", () => {
   assert.equal(checkImageFile({ type: "image/png" }), null)
   assert.equal(checkImageFile({ type: "image/webp" }), null)
 })
+
+test("rejects files over 15 MB", () => {
+  const MB = 1024 * 1024
+  assert.equal(checkImageFile({ type: "image/jpeg", size: 15 * MB + 1 }), "Bildet er for stort (maks 15 MB)")
+  assert.equal(checkImageFile({ type: "image/jpeg", size: 15 * MB }), null)
+})

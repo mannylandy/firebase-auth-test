@@ -5,10 +5,13 @@
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 const MAX_SIDE = 400
 const MAX_LENGTH = 400000
+const MAX_FILE_BYTES = 15 * 1024 * 1024 // bigger files could freeze the browser
 
-// Returns an error message, or null if the file type is OK
-export function checkImageFile(file: { type: string }): string | null {
-  return ALLOWED_IMAGE_TYPES.includes(file.type) ? null : "Velg et jpg-, png- eller webp-bilde"
+// Returns an error message, or null if the file is OK
+export function checkImageFile(file: { type: string; size?: number }): string | null {
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) return "Velg et jpg-, png- eller webp-bilde"
+  if ((file.size ?? 0) > MAX_FILE_BYTES) return "Bildet er for stort (maks 15 MB)"
+  return null
 }
 
 // Shrinks the image so the longest side is 400px, and returns it as a JPEG data URL
