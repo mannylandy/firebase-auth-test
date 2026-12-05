@@ -20,9 +20,7 @@ export function formatDayLabel(date: Date): string {
 
 // "09:05"
 export function formatTime(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, "0")
-  const mm = String(date.getMinutes()).padStart(2, "0")
-  return `${hh}:${mm}`
+  return date.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })
 }
 
 // Sorts plans by time and puts them in one group per day

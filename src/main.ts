@@ -6,7 +6,7 @@ import { registerUser, signIn, signOutUser, getMyProfile, savePhone } from "./au
 import { getCurrentUser, setCurrentUser } from "./session.ts"
 import { authErrorMessage, isValidPhone, shortName } from "./validation.ts"
 import { el, errorCode, make, runOnce } from "./ui.ts"
-import { deleteDog, listDogs, listMyDogs, renderDogCard, renderDogForm } from "./dogs.ts"
+import { deleteDog, fillDogForm, listDogs, listMyDogs, renderDogCard, setupDogForm } from "./dogs.ts"
 import type { Dog } from "./types.ts"
 
 /* === UI - DOM-ELEMENTER === */
@@ -55,7 +55,6 @@ export function showView(name: ViewName): void {
 }
 
 /* === HUNDER PÅ SIDEN === */
-const dogFormContainer = el("dog-form-container")
 const myDogsList = el("my-dogs-list")
 const allDogsList = el("all-dogs-list")
 const dogsPreview = el("dogs-preview")
@@ -64,7 +63,7 @@ function loadView(name: ViewName): void {
   if (name === "trips") loadDogList(dogsPreview, () => listDogs(8), "Ingen hunder i klubben ennå.")
   if (name === "all-dogs") loadDogList(allDogsList, () => listDogs(), "Ingen hunder i klubben ennå.")
   if (name === "my-dogs") {
-    renderDogForm(dogFormContainer, null, loadMyDogs)
+    fillDogForm(null)
     loadMyDogs()
   }
 }
@@ -104,8 +103,8 @@ async function loadDogList(list: HTMLElement, fetchDogs: () => Promise<Dog[]>, e
 
 function editDog(dog: Dog): void {
   showView("my-dogs")
-  renderDogForm(dogFormContainer, dog, loadMyDogs)
-  dogFormContainer.scrollIntoView({ behavior: "smooth" })
+  fillDogForm(dog)
+  el("dog-form").scrollIntoView({ behavior: "smooth" })
 }
 
 async function removeDog(dog: Dog): Promise<void> {
@@ -142,7 +141,8 @@ function clearEverything(): void {
   phoneForm.reset()
   authError.textContent = ""
   phoneError.textContent = ""
-  for (const id of ["timeline", "dogs-preview", "my-dogs-list", "all-dogs-list", "plan-form-container", "dog-form-container"]) {
+  fillDogForm(null)
+  for (const id of ["timeline", "dogs-preview", "my-dogs-list", "all-dogs-list", "plan-form-container"]) {
     el(id).replaceChildren()
   }
 }
@@ -245,15 +245,10 @@ document.querySelectorAll<HTMLElement>("[data-view]").forEach((node) => {
   })
 })
 
-// Use logo.png if Manny adds one to public/images
-const logoImg = new Image()
-logoImg.onload = () => {
-  logoImg.alt = ""
-  el("logo-mark").replaceChildren(logoImg)
-}
-logoImg.src = "/images/logo.png"
 
 /* === HOVEDPROGRAM / KJØREKODE === */
+setupDogForm(loadMyDogs)
+
 async function handleSignedIn(user: User): Promise<void> {
   const profile = await getMyProfile(user.uid)
   const name = shortName(profile?.firstName ?? "", profile?.lastName ?? "") || (user.email ?? "")

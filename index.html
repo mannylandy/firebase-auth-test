@@ -12,7 +12,7 @@
     <!-- === TOPPLINJE === -->
     <header id="site-header">
       <a class="logo" href="#" data-view="trips">
-        <span id="logo-mark" class="logo-mark" aria-hidden="true">
+        <span class="logo-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><ellipse cx="6" cy="9" rx="2.2" ry="3"/><ellipse cx="10" cy="5.5" rx="2.2" ry="3"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="3"/><ellipse cx="18.5" cy="9" rx="2.2" ry="3"/><path d="M12 11c-3 0-6 4.5-6 7 0 2 1.6 3 3.2 3 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.6 0 3.2-1 3.2-3 0-2.5-3-7-6-7z"/></svg>
         </span>
         <span class="logo-text">Trondheim<br>Hundeklubb</span>
@@ -28,7 +28,7 @@
     <section id="hero">
       <div class="hero-text">
         <h1>Finn en turvenn i Trondheim</h1>
-        <p id="hero-subtitle">Se hvem som går tur med hunden samtidig som deg.</p>
+        <p>Se hvem som går tur med hunden samtidig som deg.</p>
         <button id="hero-add-trip-btn" class="btn btn-primary">Legg inn en tur</button>
       </div>
     </section>
@@ -42,7 +42,7 @@
         </div>
 
         <form id="auth-form" novalidate>
-          <div id="register-fields" class="register-only">
+          <div id="register-fields">
             <label for="first-name-input">Fornavn</label>
             <input type="text" id="first-name-input" autocomplete="given-name">
 
@@ -84,7 +84,7 @@
 
         <div class="section-head">
           <h2>Klubbens hunder</h2>
-          <a href="#" id="see-all-dogs-link" data-view="all-dogs">Se alle →</a>
+          <a href="#" data-view="all-dogs">Se alle →</a>
         </div>
         <div id="dogs-preview" class="dog-grid"></div>
       </section>
@@ -92,7 +92,41 @@
       <!-- === MINE HUNDER === -->
       <section id="my-dogs-view" class="view">
         <h2>Mine hunder</h2>
-        <div id="dog-form-container"></div>
+        <form id="dog-form" class="card dog-form" novalidate>
+          <h3 id="dog-form-title">Legg til hund</h3>
+
+          <label for="dog-name-input">Navn</label>
+          <input type="text" id="dog-name-input" maxlength="50">
+
+          <label for="dog-breed-input">Rase</label>
+          <input type="text" id="dog-breed-input" maxlength="50">
+
+          <label for="dog-age-input">Alder (år)</label>
+          <input type="number" id="dog-age-input" min="0" max="30" step="1">
+
+          <fieldset>
+            <legend>Kjønn</legend>
+            <div class="radio-group">
+              <label class="radio"><input type="radio" name="dog-sex" value="female" checked> Tispe</label>
+              <label class="radio"><input type="radio" name="dog-sex" value="male"> Hannhund</label>
+            </div>
+          </fieldset>
+
+          <label for="dog-photo-input">Bilde (valgfritt)</label>
+          <div id="photo-drop" class="photo-drop">
+            <label for="dog-photo-input" class="btn btn-secondary btn-small">🖼️ Velg bilde</label>
+            <p class="muted photo-drop-hint">…eller dra et bilde hit</p>
+            <input type="file" id="dog-photo-input" accept="image/*" class="visually-hidden">
+          </div>
+          <img id="dog-photo-preview" class="dog-photo" alt="Forhåndsvisning" hidden>
+          <button type="button" id="remove-photo-btn" class="btn btn-secondary btn-small" hidden>Fjern bilde</button>
+
+          <p id="dog-error" class="form-error" role="alert"></p>
+          <div class="dog-form-buttons">
+            <button type="submit" id="dog-save-btn" class="btn btn-primary">Lagre</button>
+            <button type="button" id="dog-cancel-btn" class="btn btn-secondary" hidden>Avbryt</button>
+          </div>
+        </form>
         <div id="my-dogs-list" class="dog-grid"></div>
       </section>
 
