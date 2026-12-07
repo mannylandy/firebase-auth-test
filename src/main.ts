@@ -7,7 +7,7 @@ import { getCurrentUser, setCurrentUser } from "./session.ts"
 import { authErrorMessage, isValidPhone, shortName } from "./validation.ts"
 import { el, errorCode, make, runOnce } from "./ui.ts"
 import { deleteDog, fillDogForm, listDogs, listMyDogs, renderDogCard, setupDogForm } from "./dogs.ts"
-import { deletePlan, fillPlanForm, listJoins, listUpcomingPlans, openNewPlanForm, renderTimeline, setupPlanForm } from "./plans.ts"
+import { deletePlan, fillPlanForm, getJoinerPhones, getOwnerPhone, joinPlan, leavePlan, listJoins, listUpcomingPlans, openNewPlanForm, renderTimeline, setupPlanForm } from "./plans.ts"
 import { getActivity } from "./activities.ts"
 import type { Dog, Join, Plan } from "./types.ts"
 
@@ -65,17 +65,60 @@ async function refreshTrips(): Promise<void> {
   if (!user) return
   let plans: Plan[]
   let joins: Join[][]
+  let phones: Map<string, string>[]
   try {
     ;[plans, myDogs] = await Promise.all([listUpcomingPlans(new Date()), listMyDogs(user.uid)])
     joins = await Promise.all(plans.map((plan) => listJoins(plan.id)))
+    // Only fetch numbers the rules let me see: my trip partners'
+    phones = await Promise.all(
+      plans.map(async (plan, i) => {
+        if (plan.ownerUid === user.uid) return joins[i].length ? getJoinerPhones(plan.id, user.uid) : new Map()
+        if (!joins[i].some((j) => j.joinerUid === user.uid)) return new Map()
+        const phone = await getOwnerPhone(plan.id, plan.ownerUid)
+        return new Map(phone ? [[plan.ownerUid, phone]] : [])
+      }),
+    )
   } catch {
     timeline.replaceChildren(make("p", "empty", "Klarte ikke å hente turene. Prøv igjen senere."))
     return
   }
   if (getCurrentUser()?.uid !== user.uid) return // logged out while loading
   if (el("plan-form-box").hidden) fillPlanForm(null, myDogs)
-  const joinsByPlan = new Map(plans.map((plan, i) => [plan.id, joins[i]]))
-  renderTimeline(timeline, plans, joinsByPlan, user, editPlan, removePlan)
+  renderTimeline(
+    timeline,
+    {
+      plans,
+      joinsByPlan: new Map(plans.map((plan, i) => [plan.id, joins[i]])),
+      phonesByPlan: new Map(plans.map((plan, i) => [plan.id, phones[i]])),
+      me: user,
+      myDogs,
+    },
+    { onEdit: editPlan, onDelete: removePlan, onJoin: joinTrip, onLeave: leaveTrip },
+  )
+}
+
+async function joinTrip(plan: Plan, dogName: string | null): Promise<void> {
+  const user = getCurrentUser()
+  if (!user?.phone) return
+  try {
+    await joinPlan(plan.id, { uid: user.uid, name: user.name, phone: user.phone }, dogName)
+  } catch {
+    alert("Klarte ikke å bli med. Prøv igjen.")
+    return
+  }
+  await refreshTrips()
+}
+
+async function leaveTrip(plan: Plan): Promise<void> {
+  const user = getCurrentUser()
+  if (!user) return
+  try {
+    await leavePlan(plan.id, user.uid)
+  } catch {
+    alert("Noe gikk galt. Prøv igjen.")
+    return
+  }
+  await refreshTrips()
 }
 
 function editPlan(plan: Plan): void {
