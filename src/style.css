@@ -217,7 +217,9 @@ input:focus, select:focus, textarea:focus {
 .dog-owner { margin-top: 2px; }
 .dog-actions { display: flex; gap: 8px; margin-top: 12px; }
 
-.dog-form { max-width: 480px; margin-bottom: 8px; }
+.dog-form { max-width: 480px; margin: 12px 0 8px; }
+#dog-form-box > summary { display: inline-block; list-style: none; }
+#dog-form-box > summary::-webkit-details-marker { display: none; }
 .radio-group { display: flex; gap: 20px; }
 .radio { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
 .radio input { width: auto; }

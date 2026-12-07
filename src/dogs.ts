@@ -108,6 +108,7 @@ export function renderDogCard(
 /* == SKJEMA FOR NY HUND / ENDRE HUND == */
 // The form is in index.html. These functions fill it in and save it.
 const form = el<HTMLFormElement>("dog-form")
+const formBox = el<HTMLDetailsElement>("dog-form-box")
 const title = el("dog-form-title")
 const nameInput = el<HTMLInputElement>("dog-name-input")
 const breedInput = el<HTMLInputElement>("dog-breed-input")
@@ -134,7 +135,8 @@ function showPreview(): void {
 export function fillDogForm(dog: Dog | null): void {
   editing = dog
   form.reset()
-  title.textContent = dog ? `Endre ${dog.name}` : "Legg til hund"
+  title.textContent = dog ? `Endre ${dog.name}` : "+ Legg til hund"
+  formBox.open = !!dog // closed until you click it, open when editing
   if (dog) {
     nameInput.value = dog.name
     breedInput.value = dog.breed

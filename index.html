@@ -92,8 +92,9 @@
       <!-- === MINE HUNDER === -->
       <section id="my-dogs-view" class="view">
         <h2>Mine hunder</h2>
+        <details id="dog-form-box">
+        <summary id="dog-form-title" class="btn btn-primary">+ Legg til hund</summary>
         <form id="dog-form" class="card dog-form" novalidate>
-          <h3 id="dog-form-title">Legg til hund</h3>
 
           <label for="dog-name-input">Navn</label>
           <input type="text" id="dog-name-input" maxlength="50">
@@ -127,6 +128,7 @@
             <button type="button" id="dog-cancel-btn" class="btn btn-secondary" hidden>Avbryt</button>
           </div>
         </form>
+        </details>
         <div id="my-dogs-list" class="dog-grid"></div>
       </section>
 
