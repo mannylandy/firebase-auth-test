@@ -358,8 +358,9 @@ async function handleSignedIn(user: User): Promise<void> {
   try {
     profile = await getMyProfile(user.uid)
   } catch {
+    if (auth.currentUser?.uid !== user.uid) return // already logged out, no message needed
     signOutReason = "Klarte ikke å hente profilen din. Prøv å logge inn igjen."
-    await signOutUser()
+    await signOutUser().catch(() => {})
     return
   }
   // Never fall back to the email: the name is shown to other members
