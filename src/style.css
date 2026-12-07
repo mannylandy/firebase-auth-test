@@ -251,6 +251,40 @@ legend { font-weight: 500; padding: 0; margin: 12px 0 4px; }
   white-space: nowrap;
 }
 
+/* === TURER === */
+#plan-form-box { margin-bottom: 24px; }
+.trip-form { max-width: 480px; }
+.trip-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.trip-day { margin-bottom: 20px; }
+.trip-day-label { font-size: 16px; color: var(--sage); margin-bottom: 8px; }
+.trip {
+  display: flex;
+  gap: 16px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--sage);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+}
+.trip-overlap { border-left-color: var(--earth); }
+.trip-time { font-family: "Poppins", system-ui, sans-serif; font-weight: 600; color: var(--forest); min-width: 48px; }
+.trip-body { flex: 1; }
+.trip-body h4 { margin: 0 0 2px; font-size: 16px; }
+.trip-body p { margin: 0; font-size: 14px; }
+.trip-note { font-style: italic; color: #666; margin-top: 4px !important; }
+.trip-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--earth);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 /* === VISNINGER === */
 /* JavaScript shows one view at a time. Everything starts hidden. */
 #logged-out-view, #phone-view, .view, #main-nav, #hero-add-trip-btn { display: none; }

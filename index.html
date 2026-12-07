@@ -78,7 +78,38 @@
 
       <!-- === TURER (HOVEDSIDE) === -->
       <section id="trips-view" class="view">
-        <div id="plan-form-container"></div>
+        <div id="plan-form-box" hidden>
+        <form id="plan-form" class="card trip-form" novalidate>
+          <h3 id="plan-form-title">Ny tur</h3>
+          <label for="plan-activity-input">Sted</label>
+          <select id="plan-activity-input"></select>
+
+          <div class="trip-form-row">
+            <div>
+              <label for="plan-date-input">Dato</label>
+              <input type="date" id="plan-date-input">
+            </div>
+            <div>
+              <label for="plan-time-input">Klokkeslett</label>
+              <input type="time" id="plan-time-input">
+            </div>
+          </div>
+
+          <fieldset>
+            <legend>Hvilke hunder blir med?</legend>
+            <div id="plan-dogs" class="radio-group"></div>
+          </fieldset>
+
+          <label for="plan-note-input">Notat (valgfritt)</label>
+          <textarea id="plan-note-input" maxlength="200" rows="2" placeholder="F.eks. «Tar en rolig runde»"></textarea>
+
+          <p id="plan-error" class="form-error" role="alert"></p>
+          <div class="dog-form-buttons">
+            <button type="submit" id="plan-save-btn" class="btn btn-primary">Lagre tur</button>
+            <button type="button" id="plan-cancel-btn" class="btn btn-secondary">Avbryt</button>
+          </div>
+        </form>
+        </div>
         <h2>Kommende turer</h2>
         <div id="timeline"></div>
 

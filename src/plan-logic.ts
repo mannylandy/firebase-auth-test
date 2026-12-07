@@ -39,6 +39,12 @@ export function groupByDay(plans: Plan[]): { label: string; plans: Plan[] }[] {
   return groups.map(({ label, plans }) => ({ label, plans }))
 }
 
+// ["Rex", "Luna", "Bo"] -> "Rex, Luna og Bo"
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names.join("")
+  return `${names.slice(0, -1).join(", ")} og ${names[names.length - 1]}`
+}
+
 /* == GÅR SAMTIDIG == */
 // Same place and at most 60 minutes apart (works across midnight too)
 export function isOverlapping(a: Timing, b: Timing): boolean {

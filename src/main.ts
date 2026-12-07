@@ -7,7 +7,9 @@ import { getCurrentUser, setCurrentUser } from "./session.ts"
 import { authErrorMessage, isValidPhone, shortName } from "./validation.ts"
 import { el, errorCode, make, runOnce } from "./ui.ts"
 import { deleteDog, fillDogForm, listDogs, listMyDogs, renderDogCard, setupDogForm } from "./dogs.ts"
-import type { Dog } from "./types.ts"
+import { deletePlan, fillPlanForm, listJoins, listUpcomingPlans, openNewPlanForm, renderTimeline, setupPlanForm } from "./plans.ts"
+import { getActivity } from "./activities.ts"
+import type { Dog, Join, Plan } from "./types.ts"
 
 /* === UI - DOM-ELEMENTER === */
 const loggedOutView = el("logged-out-view")
@@ -54,13 +56,54 @@ export function showView(name: ViewName): void {
   loadView(name)
 }
 
+/* === TURER PÅ SIDEN === */
+const timeline = el("timeline")
+let myDogs: Dog[] = [] // for the dog checkboxes in the trip form
+
+async function refreshTrips(): Promise<void> {
+  const user = getCurrentUser()
+  if (!user) return
+  let plans: Plan[]
+  let joins: Join[][]
+  try {
+    ;[plans, myDogs] = await Promise.all([listUpcomingPlans(new Date()), listMyDogs(user.uid)])
+    joins = await Promise.all(plans.map((plan) => listJoins(plan.id)))
+  } catch {
+    timeline.replaceChildren(make("p", "empty", "Klarte ikke å hente turene. Prøv igjen senere."))
+    return
+  }
+  if (getCurrentUser()?.uid !== user.uid) return // logged out while loading
+  if (el("plan-form-box").hidden) fillPlanForm(null, myDogs)
+  const joinsByPlan = new Map(plans.map((plan, i) => [plan.id, joins[i]]))
+  renderTimeline(timeline, plans, joinsByPlan, user, editPlan, removePlan)
+}
+
+function editPlan(plan: Plan): void {
+  fillPlanForm(plan, myDogs)
+  el("plan-form-box").scrollIntoView({ behavior: "smooth" })
+}
+
+async function removePlan(plan: Plan): Promise<void> {
+  if (!confirm(`Slette turen til ${getActivity(plan.activityId)?.name ?? "stedet"}?`)) return
+  try {
+    await deletePlan(plan.id)
+  } catch {
+    alert("Klarte ikke å slette turen. Prøv igjen.")
+    return
+  }
+  refreshTrips()
+}
+
 /* === HUNDER PÅ SIDEN === */
 const myDogsList = el("my-dogs-list")
 const allDogsList = el("all-dogs-list")
 const dogsPreview = el("dogs-preview")
 
 function loadView(name: ViewName): void {
-  if (name === "trips") loadDogList(dogsPreview, () => listDogs(8), "Ingen hunder i klubben ennå.")
+  if (name === "trips") {
+    refreshTrips()
+    loadDogList(dogsPreview, () => listDogs(8), "Ingen hunder i klubben ennå.")
+  }
   if (name === "all-dogs") loadDogList(allDogsList, () => listDogs(), "Ingen hunder i klubben ennå.")
   if (name === "my-dogs") {
     fillDogForm(null)
@@ -142,7 +185,9 @@ function clearEverything(): void {
   authError.textContent = ""
   phoneError.textContent = ""
   fillDogForm(null)
-  for (const id of ["timeline", "dogs-preview", "my-dogs-list", "all-dogs-list", "plan-form-container"]) {
+  myDogs = []
+  fillPlanForm(null, [])
+  for (const id of ["timeline", "dogs-preview", "my-dogs-list", "all-dogs-list"]) {
     el(id).replaceChildren()
   }
 }
@@ -248,6 +293,11 @@ document.querySelectorAll<HTMLElement>("[data-view]").forEach((node) => {
 
 /* === HOVEDPROGRAM / KJØREKODE === */
 setupDogForm(loadMyDogs)
+setupPlanForm(refreshTrips, () => myDogs)
+heroAddTripBtn.addEventListener("click", () => {
+  showView("trips")
+  openNewPlanForm()
+})
 
 async function handleSignedIn(user: User): Promise<void> {
   const profile = await getMyProfile(user.uid)

@@ -7,6 +7,7 @@ import {
   groupByDay,
   formatTime,
   canJoin,
+  joinNames,
 } from "../src/plan-logic.ts"
 import type { Plan } from "../src/types.ts"
 
@@ -83,4 +84,11 @@ test("canJoin rules", () => {
   assert.equal(canJoin(tomorrow, "me", true, now), false)
   assert.equal(canJoin(p("S", "ola", "Ola N.", "ladestien", "2026-12-06T11:59:00"), "me", false, now), false)
   assert.equal(canJoin(tomorrow, "me", false, now), true)
+})
+
+test("joinNames: Norwegian list with og", () => {
+  assert.equal(joinNames([]), "")
+  assert.equal(joinNames(["Rex"]), "Rex")
+  assert.equal(joinNames(["Rex", "Luna"]), "Rex og Luna")
+  assert.equal(joinNames(["Rex", "Luna", "Bo"]), "Rex, Luna og Bo")
 })
