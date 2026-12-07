@@ -38,11 +38,11 @@ const views = {
   "my-dogs": el("my-dogs-view"),
   "all-dogs": el("all-dogs-view"),
 }
-export type ViewName = keyof typeof views
+type ViewName = keyof typeof views
 
 /* === VISNINGER === */
 // Shows one view and marks the matching menu button
-export function showView(name: ViewName): void {
+function showView(name: ViewName): void {
   loggedOutView.style.display = "none"
   phoneView.style.display = "none"
   mainNav.style.display = "flex"

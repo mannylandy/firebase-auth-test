@@ -3,7 +3,7 @@
 
 import type { Plan } from "./types.ts"
 
-export const OVERLAP_MINUTES = 60
+const OVERLAP_MINUTES = 60
 
 type Timing = Pick<Plan, "activityId" | "startAt">
 
@@ -13,7 +13,7 @@ export function startOfToday(now: Date): Date {
 }
 
 // "Lørdag 6. desember"
-export function formatDayLabel(date: Date): string {
+function formatDayLabel(date: Date): string {
   const text = new Intl.DateTimeFormat("nb-NO", { weekday: "long", day: "numeric", month: "long" }).format(date)
   return text.charAt(0).toUpperCase() + text.slice(1).replace(",", "")
 }

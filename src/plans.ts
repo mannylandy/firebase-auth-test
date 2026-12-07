@@ -30,7 +30,7 @@ export async function listUpcomingPlans(now: Date): Promise<Plan[]> {
 }
 
 // The trip and the owner's phone number are saved together, so there is never a trip without a number
-export async function createPlan(owner: { uid: string; name: string; phone: string }, input: PlanInput): Promise<void> {
+async function createPlan(owner: { uid: string; name: string; phone: string }, input: PlanInput): Promise<void> {
   const planRef = doc(plansRef)
   const batch = writeBatch(db)
   batch.set(planRef, { ...input, ownerUid: owner.uid, ownerName: owner.name })
@@ -38,7 +38,7 @@ export async function createPlan(owner: { uid: string; name: string; phone: stri
   await batch.commit()
 }
 
-export async function updatePlan(id: string, input: PlanInput): Promise<void> {
+async function updatePlan(id: string, input: PlanInput): Promise<void> {
   await updateDoc(doc(plansRef, id), { ...input })
 }
 
@@ -205,7 +205,7 @@ function button(text: string, className: string, onClick: (btn: HTMLButtonElemen
   return btn
 }
 
-export interface TimelineData {
+interface TimelineData {
   plans: Plan[]
   joinsByPlan: Map<string, Join[]>
   phonesByPlan: Map<string, Map<string, string>> // plan id -> (uid -> phone), only numbers I may see
@@ -213,7 +213,7 @@ export interface TimelineData {
   myDogs: Dog[]
 }
 
-export interface TimelineActions {
+interface TimelineActions {
   onEdit: (plan: Plan) => void
   onDelete: (plan: Plan) => void
   onJoin: (plan: Plan, dogName: string | null) => Promise<void>

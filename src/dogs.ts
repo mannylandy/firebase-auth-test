@@ -40,7 +40,7 @@ export async function listMyDogs(uid: string): Promise<Dog[]> {
   return snap.docs.map(toDog).sort((a, b) => a.name.localeCompare(b.name, "nb"))
 }
 
-export async function addDog(owner: { uid: string; name: string }, input: DogInput, photo: string | null): Promise<void> {
+async function addDog(owner: { uid: string; name: string }, input: DogInput, photo: string | null): Promise<void> {
   await addDoc(dogsRef, {
     ...input,
     photo,
@@ -50,7 +50,7 @@ export async function addDog(owner: { uid: string; name: string }, input: DogInp
   })
 }
 
-export async function updateDog(id: string, input: DogInput, photo: string | null): Promise<void> {
+async function updateDog(id: string, input: DogInput, photo: string | null): Promise<void> {
   await updateDoc(doc(db, "dogs", id), { ...input, photo })
 }
 

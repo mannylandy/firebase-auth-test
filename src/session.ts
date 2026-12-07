@@ -2,7 +2,7 @@
 // Kept in its own file so every part of the app can read it
 // without importing main.ts (that would be a circular import).
 
-export interface CurrentUser {
+interface CurrentUser {
   uid: string
   name: string // "Ola N."
   phone: string | null
