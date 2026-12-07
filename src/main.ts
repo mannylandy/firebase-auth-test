@@ -9,7 +9,7 @@ import { el, errorCode, make, runOnce } from "./ui.ts"
 import { deleteDog, fillDogForm, listDogs, listMyDogs, renderDogCard, setupDogForm } from "./dogs.ts"
 import { deletePlan, fillPlanForm, getJoinerPhones, getOwnerPhone, joinPlan, leavePlan, listJoins, listUpcomingPlans, openNewPlanForm, renderTimeline, setupPlanForm } from "./plans.ts"
 import { getActivity } from "./activities.ts"
-import type { Dog, Join, Plan } from "./types.ts"
+import type { Dog, Join, Plan, UserProfile } from "./types.ts"
 
 /* === UI - DOM-ELEMENTER === */
 const loggedOutView = el("logged-out-view")
@@ -64,10 +64,11 @@ async function refreshTrips(): Promise<void> {
   const user = getCurrentUser()
   if (!user) return
   let plans: Plan[]
+  let dogs: Dog[]
   let joins: Join[][]
   let phones: Map<string, string>[]
   try {
-    ;[plans, myDogs] = await Promise.all([listUpcomingPlans(new Date()), listMyDogs(user.uid)])
+    ;[plans, dogs] = await Promise.all([listUpcomingPlans(new Date()), listMyDogs(user.uid)])
     joins = await Promise.all(plans.map((plan) => listJoins(plan.id)))
     // Only fetch numbers the rules let me see: my trip partners'
     phones = await Promise.all(
@@ -83,6 +84,7 @@ async function refreshTrips(): Promise<void> {
     return
   }
   if (getCurrentUser()?.uid !== user.uid) return // logged out while loading
+  myDogs = dogs
   if (el("plan-form-box").hidden) fillPlanForm(null, myDogs)
   renderTimeline(
     timeline,
@@ -340,14 +342,28 @@ setupPlanForm(refreshTrips, () => myDogs)
 heroAddTripBtn.addEventListener("click", async () => {
   showView("trips")
   const user = getCurrentUser()
+  if (!user) return
   // Fresh dog list, so a dog added a moment ago shows up as a checkbox
-  if (user) myDogs = await listMyDogs(user.uid).catch(() => myDogs)
+  const dogs = await listMyDogs(user.uid).catch(() => myDogs)
+  if (getCurrentUser()?.uid !== user.uid) return // logged out while loading
+  myDogs = dogs
   openNewPlanForm(myDogs)
 })
 
+// Shown on the login page after we had to log someone out
+let signOutReason = ""
+
 async function handleSignedIn(user: User): Promise<void> {
-  const profile = await getMyProfile(user.uid)
-  const name = shortName(profile?.firstName ?? "", profile?.lastName ?? "") || (user.email ?? "")
+  let profile: UserProfile | null
+  try {
+    profile = await getMyProfile(user.uid)
+  } catch {
+    signOutReason = "Klarte ikke å hente profilen din. Prøv å logge inn igjen."
+    await signOutUser()
+    return
+  }
+  // Never fall back to the email: the name is shown to other members
+  const name = shortName(profile?.firstName ?? "", profile?.lastName ?? "") || "Medlem"
   const phone = profile?.phone ?? null
   setCurrentUser({ uid: user.uid, name, phone })
   if (!phone) {
@@ -363,6 +379,8 @@ onAuthStateChanged(auth, (user) => {
     setCurrentUser(null)
     clearEverything()
     setMode("sign-in")
+    authError.textContent = signOutReason
+    signOutReason = ""
     showLoggedOut()
     return
   }

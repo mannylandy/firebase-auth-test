@@ -124,6 +124,7 @@ const cancelBtn = el<HTMLButtonElement>("dog-cancel-btn")
 let editing: Dog | null = null
 let photo: string | null = null // always a small JPEG, made as soon as a photo is picked
 let photoWork: Promise<void> = Promise.resolve()
+let photoTurn = 0 // bumped on every new photo or form reset; old resizes are ignored
 
 function showPreview(): void {
   preview.hidden = !photo
@@ -133,6 +134,8 @@ function showPreview(): void {
 
 // Empty form for a new dog, or filled in to edit one
 export function fillDogForm(dog: Dog | null): void {
+  photoTurn++
+  dropZone.classList.remove("busy")
   editing = dog
   form.reset()
   title.textContent = dog ? `Endre ${dog.name}` : "+ Legg til hund"
@@ -156,16 +159,21 @@ function usePhotoFile(file: File): void {
     error.textContent = problem
     return
   }
+  const turn = ++photoTurn
   dropZone.classList.add("busy")
   photoWork = resizeImage(file)
     .then((dataUrl) => {
+      if (turn !== photoTurn) return // a newer photo, cancel or logout came first
       photo = dataUrl
       showPreview()
     })
     .catch((err) => {
+      if (turn !== photoTurn) return
       error.textContent = err instanceof Error ? err.message : "Klarte ikke å lese bildet"
     })
-    .finally(() => dropZone.classList.remove("busy"))
+    .finally(() => {
+      if (turn === photoTurn) dropZone.classList.remove("busy")
+    })
 }
 
 // Call once. onSaved runs after a dog is saved.
@@ -189,6 +197,8 @@ export function setupDogForm(onSaved: () => void): void {
   })
 
   removePhotoBtn.addEventListener("click", () => {
+    photoTurn++
+    dropZone.classList.remove("busy")
     photo = null
     showPreview()
   })

@@ -38,14 +38,23 @@ service cloud.firestore {
       function ownerBefore() { return get(planPath()).data.ownerUid; }
       function validPlan() {
         let p = request.resource.data;
-        return p.activityId is string && p.startAt is timestamp
-          && p.note is string && p.note.size() <= 200 && p.dogNames is list;
+        // Same ids as src/activities.ts: add new places in both
+        return p.keys().hasOnly(['activityId', 'startAt', 'dogNames', 'note', 'ownerUid', 'ownerName'])
+          && p.activityId in ['ladestien', 'bymarka', 'estenstadmarka', 'oya-hundepark', 'korsvika', 'nidelvstien']
+          && p.startAt is timestamp
+          && p.note is string && p.note.size() <= 200
+          && p.dogNames is list && p.dogNames.size() <= 20
+          && p.ownerName is string && p.ownerName.size() > 0 && p.ownerName.size() <= 60;
       }
       allow read: if signedIn();
       allow create: if isMe(request.resource.data.ownerUid) && validPlan();
       allow update: if isMe(resource.data.ownerUid)
-        && request.resource.data.ownerUid == resource.data.ownerUid && validPlan();
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.ownerName == resource.data.ownerName && validPlan();
       allow delete: if isMe(resource.data.ownerUid);
+
+      function contactPath(uid) { return /databases/$(db)/documents/plans/$(planId)/contacts/$(uid); }
+      function joinPath(uid) { return /databases/$(db)/documents/plans/$(planId)/joins/$(uid); }
 
       match /joins/{joinerUid} {
         allow read: if signedIn();
@@ -60,7 +69,9 @@ service cloud.firestore {
           && ownerBefore() != joinerUid
           && get(planPath()).data.startAt > request.time
           && existsAfter(/databases/$(db)/documents/plans/$(planId)/contacts/$(joinerUid));
-        allow delete: if isMe(joinerUid) || isMe(ownerBefore());
+        // The joiner's number goes in the same batch
+        allow delete: if (isMe(joinerUid) || isMe(ownerBefore()))
+          && !existsAfter(contactPath(joinerUid));
       }
 
       match /contacts/{uid} {
@@ -75,7 +86,10 @@ service cloud.firestore {
           && request.resource.data.phone == get(/databases/$(db)/documents/users/$(uid)).data.phone
           && (getAfter(planPath()).data.ownerUid == uid
               || existsAfter(/databases/$(db)/documents/plans/$(planId)/joins/$(uid)));
-        allow delete: if isMe(uid) || isMe(ownerBefore());
+        // A joiner's number goes with their join; the owner's only with the trip
+        allow delete: if (isMe(uid) || isMe(ownerBefore()))
+          && !existsAfter(joinPath(uid))
+          && (uid != ownerBefore() || !existsAfter(planPath()));
       }
     }
   }
