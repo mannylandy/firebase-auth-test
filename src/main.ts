@@ -337,9 +337,12 @@ document.querySelectorAll<HTMLElement>("[data-view]").forEach((node) => {
 /* === HOVEDPROGRAM / KJØREKODE === */
 setupDogForm(loadMyDogs)
 setupPlanForm(refreshTrips, () => myDogs)
-heroAddTripBtn.addEventListener("click", () => {
+heroAddTripBtn.addEventListener("click", async () => {
   showView("trips")
-  openNewPlanForm()
+  const user = getCurrentUser()
+  // Fresh dog list, so a dog added a moment ago shows up as a checkbox
+  if (user) myDogs = await listMyDogs(user.uid).catch(() => myDogs)
+  openNewPlanForm(myDogs)
 })
 
 async function handleSignedIn(user: User): Promise<void> {

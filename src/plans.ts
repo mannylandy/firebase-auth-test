@@ -142,7 +142,9 @@ export function fillPlanForm(plan: Plan | null, myDogs: Dog[]): void {
   }
 }
 
-export function openNewPlanForm(): void {
+// Always an empty form, so "Lagre tur" never overwrites a trip you were editing
+export function openNewPlanForm(myDogs: Dog[]): void {
+  fillPlanForm(null, myDogs)
   formBox.hidden = false
   formBox.scrollIntoView({ behavior: "smooth" })
 }
@@ -224,7 +226,7 @@ export function renderTimeline(container: HTMLElement, data: TimelineData, actio
     const empty = make("div", "empty")
     const addBtn = make("button", "btn btn-primary", "Legg inn tur")
     addBtn.type = "button"
-    addBtn.addEventListener("click", openNewPlanForm)
+    addBtn.addEventListener("click", () => openNewPlanForm(myDogs))
     empty.append(make("p", "", "Ingen turer planlagt ennå. Legg inn den første!"), addBtn)
     container.replaceChildren(empty)
     return

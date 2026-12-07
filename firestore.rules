@@ -49,9 +49,17 @@ service cloud.firestore {
 
       match /joins/{joinerUid} {
         allow read: if signedIn();
+        // Joining always shares your number (contact in the same batch), only for future trips
         allow create: if isMe(joinerUid)
+          && request.resource.data.keys().hasOnly(['joinerUid', 'joinerName', 'dogName'])
           && request.resource.data.joinerUid == joinerUid
-          && ownerBefore() != joinerUid;
+          && request.resource.data.joinerName is string
+          && request.resource.data.joinerName.size() > 0 && request.resource.data.joinerName.size() <= 60
+          && (request.resource.data.dogName == null
+              || (request.resource.data.dogName is string && request.resource.data.dogName.size() <= 50))
+          && ownerBefore() != joinerUid
+          && get(planPath()).data.startAt > request.time
+          && existsAfter(/databases/$(db)/documents/plans/$(planId)/contacts/$(joinerUid));
         allow delete: if isMe(joinerUid) || isMe(ownerBefore());
       }
 
