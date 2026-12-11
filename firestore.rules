@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /users/{uid} {
+      allow read: if isMe(uid);
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'email', 'phone'])
+        && (!('phone' in request.resource.data) || request.resource.data.phone.matches('^[0-9]{8}$'));
+      // Phone can be added once, never changed
+      allow update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'email', 'phone'])
+        && request.resource.data.phone.matches('^[0-9]{8}$')
+        && (!('phone' in resource.data) || request.resource.data.phone == resource.data.phone);
+    }
+
+    match /dogs/{dogId} {
+      function validDog() {
+        let d = request.resource.data;
+        return d.name is string && d.name.size() > 0 && d.name.size() <= 50
+          && d.breed is string && d.breed.size() > 0 && d.breed.size() <= 50
+          && d.ageYears is int && d.ageYears >= 0 && d.ageYears <= 30
+          && d.sex in ['female', 'male']
+          && (d.photo == null || (d.photo is string && d.photo.size() < 400000
+              && d.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
+      }
+      allow read: if signedIn();
+      allow create: if isMe(request.resource.data.ownerUid) && validDog();
+      allow update: if isMe(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid && validDog();
+      allow delete: if isMe(resource.data.ownerUid);
+    }
+
+    match /plans/{planId} {
+      function planPath() { return /databases/$(db)/documents/plans/$(planId); }
+      function ownerBefore() { return get(planPath()).data.ownerUid; }
+      function validPlan() {
+        let p = request.resource.data;
+        // Same ids as src/activities.ts: add new places in both
+        return p.keys().hasOnly(['activityId', 'startAt', 'dogNames', 'note', 'ownerUid', 'ownerName'])
+          && p.activityId in ['ladestien', 'bymarka', 'estenstadmarka', 'oya-hundepark', 'korsvika', 'nidelvstien']
+          && p.startAt is timestamp
+          && p.note is string && p.note.size() <= 200
+          && p.dogNames is list && p.dogNames.size() <= 20
+          && p.ownerName is string && p.ownerName.size() > 0 && p.ownerName.size() <= 60;
+      }
+      allow read: if signedIn();
+      allow create: if isMe(request.resource.data.ownerUid) && validPlan();
+      allow update: if isMe(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.ownerName == resource.data.ownerName && validPlan();
+      allow delete: if isMe(resource.data.ownerUid);
+
+      function contactPath(uid) { return /databases/$(db)/documents/plans/$(planId)/contacts/$(uid); }
+      function joinPath(uid) { return /databases/$(db)/documents/plans/$(planId)/joins/$(uid); }
+
+      match /joins/{joinerUid} {
+        allow read: if signedIn();
+        // Joining always shares your number (contact in the same batch), only for future trips
+        allow create: if isMe(joinerUid)
+          && request.resource.data.keys().hasOnly(['joinerUid', 'joinerName', 'dogName'])
+          && request.resource.data.joinerUid == joinerUid
+          && request.resource.data.joinerName is string
+          && request.resource.data.joinerName.size() > 0 && request.resource.data.joinerName.size() <= 60
+          && (request.resource.data.dogName == null
+              || (request.resource.data.dogName is string && request.resource.data.dogName.size() <= 50))
+          && ownerBefore() != joinerUid
+          && get(planPath()).data.startAt > request.time
+          && existsAfter(/databases/$(db)/documents/plans/$(planId)/contacts/$(joinerUid));
+        // The joiner's number goes in the same batch
+        allow delete: if (isMe(joinerUid) || isMe(ownerBefore()))
+          && !existsAfter(contactPath(joinerUid));
+      }
+
+      match /contacts/{uid} {
+        // Owner reads all; a joiner reads only the owner's number
+        allow get: if isMe(uid) || isMe(ownerBefore())
+          || (uid == ownerBefore()
+              && exists(/databases/$(db)/documents/plans/$(planId)/joins/$(request.auth.uid)));
+        allow list: if isMe(ownerBefore());
+        // getAfter: the plan or the join is written in the same batch
+        allow create: if isMe(uid)
+          && request.resource.data.keys().hasOnly(['phone'])
+          && request.resource.data.phone == get(/databases/$(db)/documents/users/$(uid)).data.phone
+          && (getAfter(planPath()).data.ownerUid == uid
+              || existsAfter(/databases/$(db)/documents/plans/$(planId)/joins/$(uid)));
+        // A joiner's number goes with their join; the owner's only with the trip
+        allow delete: if (isMe(uid) || isMe(ownerBefore()))
+          && !existsAfter(joinPath(uid))
+          && (uid != ownerBefore() || !existsAfter(planPath()));
+      }
+    }
+  }
+}
